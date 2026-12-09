@@ -198,7 +198,9 @@ def _write_results(study: Study, summary: dict[str, object], draws: int, seed: i
         "![Residual diagnostics](./residual_diagnostics.png)",
         "",
     ]
-    RESULTS.write_text("\n".join(body), encoding="utf-8")
+    # Explicit LF newlines: the artifact is committed, and the platform default
+    # would otherwise make a Windows run and a Linux CI run disagree on bytes.
+    RESULTS.write_text("\n".join(body), encoding="utf-8", newline="\n")
 
 
 def plot_intervals(study: Study) -> None:
