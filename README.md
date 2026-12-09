@@ -11,6 +11,8 @@ The archive grows one capstone at a time.
 |---:|---|---|---|
 | 01 | [Interview puzzles, checked by simulation](./01-probability-puzzles/) | Do closed-form probability answers survive a million-trial simulation? | Complete |
 
+See [CONCEPT.md](./CONCEPT.md) for the standard every capstone is built against.
+
 ## 01 - Interview puzzles, checked by simulation
 
 Ten classical probability puzzles are solved exactly with Python `Fraction`s,
