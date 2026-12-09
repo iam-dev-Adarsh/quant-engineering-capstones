@@ -14,10 +14,34 @@ The archive grows one capstone at a time.
 | 02 | [Market betas for ten real stocks](./02-market-betas/) | Which risk exposures and alphas survive multiplicity and an out-of-sample test? | Complete |
 | 03 | [Forecasting tomorrow's volatility](./03-volatility-forecasts/) | How much better than a rolling window can EWMA and GARCH forecast variance? | Complete |
 | 04 | [A price pipeline with no look-ahead](./04-price-pipeline/) | Can a clean panel, signal and backtest be built so a leak cannot pass the tests? | Complete |
+| 05 | [A risk report for an ETF portfolio](./05-risk-report/) | Four ways to mix eight funds, monthly from past data only: what each earned and how far each fell | Complete |
 
 See [CONCEPT.md](./CONCEPT.md) for the standard every capstone is built against.
 
+## 05 - A risk report for an ETF portfolio
+
+Eight funds spanning stocks, bonds, gold and property are mixed four ways:
+equal weight, minimum variance on a sample covariance, minimum variance on a
+Ledoit-Wolf shrunk covariance, and risk parity. Weights are set at each month
+end from the 252 days before it and held for the following month.
+
+Measured over 241 rebalances, 2007 to 2026:
+
+- Each ETF carries an equal share of risk parity risk to within 0.000005
+  points of 12.5%, every month.
+- 48 weights rebuilt from truncated data were unchanged; including the
+  decision day changes 36 of them, so the check bites.
+- Equal weight earns most (+6.75%, -32.91% drawdown); minimum variance falls
+  least (-3.59% in the 2008 crisis against -21.37%).
+
+Start with the [project README](./05-risk-report/README.md), the
+[engineering record](./05-risk-report/docs/ENGINEERING.md), and the
+[measured results](./05-risk-report/artifacts/results.md).
+
+![Portfolio growth](./05-risk-report/artifacts/equity_curve.png)
+
 ## 04 - A price pipeline with no look-ahead
+
 
 Twenty US stocks and two LSE stocks are joined with the pound-dollar rate
 into one panel, cleaned, converted to dollars, ranked monthly on momentum and
@@ -153,6 +177,13 @@ python -m pytest -q
 python -m pipeline.report --check
 ```
 
+```bash
+cd 05-risk-report
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python -m riskreport.report --check
+```
+
 Python 3.10 or newer. Project 01 has no network access: NumPy, matplotlib, and
 pytest are its only dependencies. Project 02 adds pandas, SciPy, and statsmodels.
 Project 03 adds the `arch` package for GARCH, and project 04 needs pyarrow to
@@ -190,6 +221,12 @@ quant-engineering-capstone/
     docs/
     artifacts/
     data/          pinned prices, splits and FX
+  05-risk-report/
+    src/riskreport/
+    tests/
+    docs/
+    artifacts/
+    data/          pinned ETF prices and the bill rate
 ```
 
 ## Scope
