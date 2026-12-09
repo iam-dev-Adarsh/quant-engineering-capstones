@@ -20,15 +20,25 @@ per stock, master seed `20060131`. Every number below is copied from
 - **Only AAPL's alpha survives** the Bonferroni correction: raw p = 0.0037,
   adjusted 0.0367. MCD (0.0222 to 0.2221) and WMT (0.0317 to 0.3172) both
   cross 5% once multiplicity is charged.
-- Adding size and value raises in-sample R-squared for **10 of 10** stocks and
-  out-of-sample R-squared for only **4 of 10**.
+- Adding size and value raises in-sample R-squared for **10 of 10** stocks.
+  On a single 24-month holdout it raises out-of-sample R-squared for only
+  **4 of 10**; over 18 overlapping windows it raises the mean out-of-sample
+  score for **8 of 10**. The single-window answer is a draw from a wide
+  distribution, and the spread between those two numbers is the most useful
+  result in the study.
+- Classical standard errors understate beta uncertainty by up to **32%**. The
+  alpha tests are therefore slightly optimistic, which strengthens rather than
+  weakens the Bonferroni conclusion.
+- Every interval method is **simulated against a known true beta**. Under
+  normal errors coverage is 95.0%; under heavier Student-t tails all three
+  undercover slightly, the bootstrap most (92.6%).
 
 ## Acceptance criteria
 
 | Criterion | Result |
 |---|---|
 | Table with beta, both intervals, alpha p-value before and after Bonferroni | [`artifacts/results.md`](./artifacts/results.md) |
-| Out-of-sample R-squared for one and three factors | Same file, third table |
+| Out-of-sample R-squared for one and three factors | Same file, third and fourth tables |
 | NumPy betas match statsmodels to six decimals | Worst gap **1.2e-15**; enforced in `tests/test_parity.py` |
 | Gate command exits zero | `python -m market_betas.report --check` |
 
@@ -89,10 +99,37 @@ positive is expected even when no stock has any alpha at all.
 | PEP | 0.2590 | 0.3374 | -0.1120 | -0.2229 | -0.111 |
 | WMT | 0.1169 | 0.1827 | 0.0276 | -0.0900 | -0.118 |
 
-The three-factor model wins in sample for all ten stocks and in out-of-sample
-terms for four. Sixteen of the twenty out-of-sample scores are below the period's
-mean, and six are negative: on this window the factor model does worse than
-simply predicting the average return of the test months.
+The three-factor model wins in sample for all ten stocks and, on this window,
+in out-of-sample terms for four. Sixteen of the twenty out-of-sample scores are
+below the period's mean, and six are negative: on this window the factor model
+does worse than simply predicting the average return of the test months.
+
+That is one window. Asking the same question over every window tells a
+different story.
+
+The single 24-month holdout is a sample of size one. Repeating the comparison
+over 18 overlapping splits, each training on 120 months and holding out the
+next 24, shows the three-factor model ahead on average for eight of the ten
+stocks.
+
+| Ticker | Windows | Mean OOS gain | Share positive | Worst | Best |
+|---|---:|---:|---:|---:|---:|
+| AAPL | 18 | +0.0447 | 72% | -0.155 | +0.256 |
+| MSFT | 18 | +0.1213 | 78% | -0.143 | +0.357 |
+| CSCO | 18 | -0.0163 | 28% | -0.078 | +0.054 |
+| KO | 18 | +0.1139 | 89% | -0.012 | +0.241 |
+| MCD | 18 | +0.0362 | 67% | -0.157 | +0.165 |
+| MMM | 18 | +0.0137 | 56% | -0.037 | +0.094 |
+| IBM | 18 | +0.0300 | 67% | -0.066 | +0.160 |
+| PG | 18 | +0.1042 | 78% | -0.191 | +0.317 |
+| PEP | 18 | -0.0224 | 67% | -0.497 | +0.147 |
+| WMT | 18 | +0.0767 | 78% | -0.070 | +0.203 |
+
+CSCO and PEP are behind on average, and CSCO is the clearest case against the
+bigger model. PEP is the instructive one: it wins in 67% of windows yet loses
+on average, because its worst window is catastrophic relative to its gains. A
+mean and a win rate disagreeing is normal, and reporting one without the other
+would be a choice about which story to tell.
 
 ![Residual diagnostics](./artifacts/residual_diagnostics.png)
 

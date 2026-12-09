@@ -47,9 +47,11 @@ __all__ = [
     "DEFAULT_DRAWS",
     "BetaRow",
     "OutOfSampleRow",
+    "RollingRow",
     "beta_rows",
     "bonferroni",
     "out_of_sample_comparison",
+    "rolling_out_of_sample",
 ]
 
 DEFAULT_LEVEL = 0.95
@@ -205,6 +207,79 @@ def out_of_sample_comparison(dataset: Dataset, holdout_months: int = 24) -> list
         )
     return rows
 
+
+@dataclass(frozen=True, slots=True)
+class RollingRow:
+    """How one stock fares across many held-out windows."""
+
+    ticker: str
+    windows: int
+    mean_gain: float
+    positive_share: float
+    worst_gain: float
+    best_gain: float
+
+
+def rolling_out_of_sample(
+    dataset: Dataset,
+    train_months: int = 120,
+    holdout_months: int = 24,
+    step_months: int = 6,
+) -> list[RollingRow]:
+    """Score the three-factor gain over every overlapping train/test split.
+
+    A single split answers "did this one window favor the bigger model", which
+    depends on where the window lands. Stepping through the sample gives the
+    distribution of that answer instead of one draw from it.
+
+    Windows overlap, so the results are not independent and no significance
+    claim is attached. The positive share is a description of stability, not a
+    p-value.
+    """
+    months = len(dataset.months)
+    span = train_months + holdout_months
+    if span > months:
+        raise ValueError(f"train {train_months} plus holdout {holdout_months} exceeds {months} months")
+
+    factors = dataset.factors
+    one = single_factor_design(factors["Mkt-RF"].to_numpy())
+    three = three_factor_design(
+        factors["Mkt-RF"].to_numpy(),
+        factors["SMB"].to_numpy(),
+        factors["HML"].to_numpy(),
+    )
+
+    windows = [
+        (slice(start, start + train_months), slice(start + train_months, start + span))
+        for start in range(0, months - span + 1, step_months)
+    ]
+    if not windows:
+        raise ValueError("no complete window fits in the sample")
+
+    excess = dataset.excess_returns
+    rows: list[RollingRow] = []
+    for ticker in dataset.tickers:
+        response = excess[ticker].to_numpy()
+        gains = np.empty(len(windows), dtype=np.float64)
+        for index, (train, test) in enumerate(windows):
+            fit_one = fit_ols(one[train], response[train])
+            fit_three = fit_ols(three[train], response[train])
+            actual = response[test]
+            gains[index] = _out_of_sample_r_squared(
+                actual, three[test] @ fit_three.coefficients
+            ) - _out_of_sample_r_squared(actual, one[test] @ fit_one.coefficients)
+
+        rows.append(
+            RollingRow(
+                ticker=ticker,
+                windows=len(windows),
+                mean_gain=float(gains.mean()),
+                positive_share=float((gains > 0).mean()),
+                worst_gain=float(gains.min()),
+                best_gain=float(gains.max()),
+            )
+        )
+    return rows
 
 def adjusted_r_squared(r_squared: float, n: int, k: int) -> float:
     """Penalize R-squared for the number of fitted parameters."""

@@ -26,8 +26,14 @@ Measured on the frozen sources:
 - Betas span 0.374 (WMT) to 1.136 (AAPL); all ten are estimated to a standard
   error near 0.07.
 - Only AAPL's alpha survives Bonferroni (0.0037 to 0.0367); MCD and WMT fall out.
-- Adding size and value lifts in-sample R-squared for 10 of 10 stocks, but
-  out-of-sample R-squared for only 4 of 10.
+- Adding size and value lifts in-sample R-squared for 10 of 10 stocks. On a
+  single holdout it lifts out-of-sample R-squared for only 4 of 10; across 18
+  overlapping windows it lifts the mean out-of-sample score for 8 of 10. The
+  single-window answer is one draw from a wide distribution, and saying so is
+  the point of the study.
+- Classical standard errors understate beta uncertainty by up to 32%, and every
+  interval method is simulated against a known true beta rather than assumed
+  correct.
 
 Start with the [project README](./02-market-betas/README.md), the
 [derivations](./02-market-betas/docs/DERIVATIONS.md), and the
@@ -116,10 +122,13 @@ outcomes, not on expected value alone. The probability puzzles exist to exercise
 exact derivation, vectorized simulation, estimator error, and statistical
 acceptance testing in one small codebase.
 
-The beta study describes past returns. It makes no forecast, applies no
-transaction costs, and its out-of-sample window is a single 24-month split, which
-is small. The direction of its result is the finding; the precise values would
-move under a different split.
+The beta study describes past returns. It makes no forecast and applies no
+transaction costs. Its out-of-sample evidence is reported two ways: a single
+24-month split, which is one draw from a wide distribution, and a sweep of 18
+overlapping windows, which shows how wide. Those windows overlap, so they are
+not independent and carry no p-value; the honest summary is that the
+three-factor model wins on average for eight of ten stocks while losing badly in
+individual windows.
 
 ## License
 

@@ -149,6 +149,98 @@ def fit_ols(design: FloatArray, response: FloatArray) -> Fit:
     )
 
 
+def _sandwich(design: FloatArray, residuals: FloatArray, weights: FloatArray) -> FloatArray:
+    """Meat-and-bread covariance: (X'X)^-1 X' diag(w e^2) X (X'X)^-1.
+
+    The classical covariance assumes the residual variance is the same in every
+    observation. Financial residuals are not: volatility clusters, so months
+    that follow a shock have larger errors. This estimator lets each
+    observation carry its own variance instead.
+    """
+    meat = (design * (weights * residuals**2)[:, None]).T @ design
+    bread = np.linalg.inv(design.T @ design)
+    return bread @ meat @ bread
+
+
+def hc_covariance(
+    design: FloatArray,
+    residuals: FloatArray,
+    variant: str = "HC1",
+) -> FloatArray:
+    """Heteroskedasticity-consistent covariance.
+
+    HC1 divides the squared residuals by the finite-sample factor n / (n - k),
+    which keeps the estimator close to the classical one when the residuals are
+    in fact homoscedastic. HC3 divides each squared residual by (1 - h_i)^2
+    using the leverage h_i, which is the better choice at small n and for
+    observations with high leverage.
+    """
+    n, k = design.shape
+    leverage = np.einsum("ij,jk,ik->i", design, np.linalg.inv(design.T @ design), design)
+
+    if variant == "HC1":
+        weights = np.full(n, n / (n - k))
+    elif variant == "HC3":
+        if np.any(leverage > 1.0 - 1e-12):
+            raise ValueError("a leverage of 1 makes the HC3 correction undefined")
+        weights = 1.0 / (1.0 - leverage) ** 2
+    else:
+        raise ValueError(f"unknown variant {variant!r}, expected 'HC1' or 'HC3'")
+
+    return _sandwich(design, residuals, weights)
+
+
+def newey_west_covariance(
+    design: FloatArray,
+    residuals: FloatArray,
+    lags: int,
+) -> FloatArray:
+    """Newey-West HAC covariance with Bartlett weights.
+
+    Monthly stock returns carry little autocorrelation, but the estimator costs
+    nothing and removes the assumption entirely. The Bartlett weight (1 - j/(L+1))
+    guarantees the result is positive semi-definite, which a raw sum of lagged
+    cross-products does not.
+
+    The default lag rule is the usual floor(4 (n/100)^(2/9)).
+    """
+    n = design.shape[0]
+    if not 0 <= lags < n:
+        raise ValueError(f"lags must lie in [0, {n}), got {lags}")
+
+    scores = design * residuals[:, None]
+    meat = scores.T @ scores
+    for lag in range(1, lags + 1):
+        weight = 1.0 - lag / (lags + 1.0)
+        gamma = scores[lag:].T @ scores[:-lag]
+        meat += weight * (gamma + gamma.T)
+
+    bread = np.linalg.inv(design.T @ design)
+    return bread @ meat @ bread
+
+
+def default_lags(n: int) -> int:
+    """Newey-West lag order from the sample size."""
+    return max(1, int(np.floor(4.0 * (n / 100.0) ** (2.0 / 9.0))))
+
+
+def robust_standard_errors(
+    design: FloatArray,
+    residuals: FloatArray,
+    method: str = "HC3",
+) -> FloatArray:
+    """Standard errors from a named covariance estimator."""
+    n = design.shape[0]
+    if method == "HC1":
+        covariance = hc_covariance(design, residuals, "HC1")
+    elif method == "HC3":
+        covariance = hc_covariance(design, residuals, "HC3")
+    elif method == "HAC":
+        covariance = newey_west_covariance(design, residuals, default_lags(n))
+    else:
+        raise ValueError(f"unknown method {method!r}, expected HC1, HC3, or HAC")
+    return np.sqrt(np.diag(covariance))
+
 def beta_interval(fit: Fit, level: float = 0.95) -> tuple[float, float]:
     """Classical t interval for the market beta.
 

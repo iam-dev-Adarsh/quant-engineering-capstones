@@ -182,5 +182,81 @@ reported for the others.
 
 `python -m market_betas.report --check` rebuilds the tables and exits non-zero
 if a check fails: a beta outside its own interval, a NaN in the bootstrap
-output, or an implausible out-of-sample R-squared. CI runs the same command, so
-a published table cannot contradict its own numbers.
+output, an implausible out-of-sample R-squared, or a robust standard error more
+than twice the classical one. CI runs the same command, so a published table
+cannot contradict its own numbers.
+
+## 13. A published headline that reversed under a second window
+
+**Symptom.** The study reported that adding size and value improved
+out-of-sample R2 for only 4 of 10 stocks, and that finding was written into the
+README as the main result. Re-running the same comparison over 18 overlapping
+windows gave 8 of 10 instead.
+
+**Cause.** The claim rested on a single 24-month holdout at a fixed position.
+That is one draw from the sampling distribution of the statistic, treated as
+if it were the statistic. With 249 months of data the window can start almost
+anywhere, and where it starts decided the answer.
+
+**Fix.** `rolling_out_of_sample` repeats the comparison over every overlapping
+train/test split and reports the mean gain, the share of windows that gain,
+and the worst and best windows. The single split is still reported, first and
+labelled as the weaker evidence, because the disagreement between the two is
+the more useful finding.
+
+**Guard.** A test runs the rolling routine with exactly one window and asserts
+it reproduces the single-split result to 1e-12, so the two code paths cannot
+drift apart. Windows overlap, so no p-value is attached anywhere.
+
+## 14. A docstring promised a coverage study that did not exist
+
+**Symptom.** `analysis.py` said the study's own simulation measures interval
+coverage. No such simulation was ever written.
+
+**Cause.** The claim was written while planning and never removed when the
+implementation went a different way.
+
+**Fix.** `coverage.py` builds the study it described: the real market factor
+history is held fixed, the error term is regenerated with a known true beta,
+and each interval method is scored on how often it contains the truth.
+
+**Result.** Under normal errors the classical t interval covers 95.0% and HC3
+94.9%. Under t5 tails all three undercover, the wild bootstrap most at 92.6%.
+That is the expected direction, and it is now measured rather than asserted.
+
+## 15. A coverage study that found a bug in itself
+
+**Symptom.** The first coverage run showed the bootstrap capturing only 92.3%
+of true betas under normal errors, which would have been a striking finding.
+
+**Cause.** The study used 200 bootstrap draws per replication. The percentile
+interval is built from the 2.5th and 97.5th percentiles of those draws, and
+with 200 draws those quantiles are noisy. The simulated coverage was measuring
+the noise in the simulation, not a property of the method. Raising the draws to
+2000 moved coverage to 95.2% on identical data.
+
+**Fix.** Defaults raised to 1000 replications and 1000 draws, and the coupling
+is documented at the call site so it is not lowered again by someone
+optimising runtime.
+
+**Guard.** The finding was checked before it was written down. A result that
+says a standard method is broken should be suspected of a measurement bug
+first, and this one was.
+
+## 16. Robust standard errors that could not be trusted until checked
+
+**Symptom.** None: HC1, HC3, and Newey-West all produced believable numbers on
+the first run.
+
+**Cause.** That is the problem. A sandwich estimator with the wrong
+finite-sample factor, the wrong leverage formula, or the wrong Bartlett weight
+still returns a plausible standard error. Believable output is not evidence of
+correct output.
+
+**Fix.** Each estimator is compared against statsmodels on the real data for
+all ten stocks, over the full covariance matrix rather than the diagonal.
+
+**Result.** Worst absolute difference 3.3e-17 across HC1, HC3, and HAC, which is
+floating-point noise. The estimators are now trusted because they were tested,
+not because they looked right.
+
