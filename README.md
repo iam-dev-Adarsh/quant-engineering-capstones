@@ -2,8 +2,9 @@
 
 Standalone quantitative projects built to the standards of a trading desk:
 exact specifications, reproducible measurements, tests that can fail, and
-assumptions written down next to the result. Each capstone is self-contained
-and runs without external data.
+assumptions written down next to the result. Each capstone is self-contained.
+Projects 02 and 03 pin their downloaded market data in the repository, so they
+run offline and reproduce exactly.
 
 The archive grows one capstone at a time.
 
@@ -11,8 +12,33 @@ The archive grows one capstone at a time.
 |---:|---|---|---|
 | 01 | [Interview puzzles, checked by simulation](./01-probability-puzzles/) | Do closed-form probability answers survive a million-trial simulation? | Complete |
 | 02 | [Market betas for ten real stocks](./02-market-betas/) | Which risk exposures and alphas survive multiplicity and an out-of-sample test? | Complete |
+| 03 | [Forecasting tomorrow's volatility](./03-volatility-forecasts/) | How much better than a rolling window can EWMA and GARCH forecast variance? | Complete |
 
 See [CONCEPT.md](./CONCEPT.md) for the standard every capstone is built against.
+
+## 03 - Forecasting tomorrow's volatility
+
+EWMA and GARCH(1,1) forecasts of S&P 500 variance are scored walk-forward over
+five years they never saw, against a 20-day rolling window, using QLIKE and
+squared error. Every forecast is built from earlier days only, and a test
+perturbs one day's return to prove it.
+
+Measured on 4,763 log returns of `SPY`, 2008 to 2026:
+
+- The diagnostics split as theory predicts: Ljung-Box is 132 on returns but 5,620
+  on squared returns, and excess kurtosis is 14.0.
+- Both models beat the baseline, but by a few percent rather than orders of
+  magnitude: EWMA scores a 3.72% QLIKE gain, GARCH a 5.40% MSE gain.
+- The two losses disagree on the winner for a structural reason, which the
+  report explains instead of picking one and hiding the choice.
+- Variance ratios of 0.90, 0.82 and 0.76 all point at mean reversion and none is
+  significant, so a random walk cannot be rejected.
+
+Start with the [project README](./03-volatility-forecasts/README.md), the
+[derivations](./03-volatility-forecasts/docs/DERIVATIONS.md), and the
+[measured results](./03-volatility-forecasts/artifacts/results.md).
+
+![Volatility forecasts](./03-volatility-forecasts/artifacts/volatility_forecasts.png)
 
 ## 02 - Market betas for ten real stocks
 
@@ -88,10 +114,18 @@ python -m pytest -q
 python -m market_betas.report --check
 ```
 
+```bash
+cd 03-volatility-forecasts
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python -m volforecast.report --check
+```
+
 Python 3.10 or newer. Project 01 has no network access: NumPy, matplotlib, and
-pytest are its only dependencies. Project 02 adds pandas, SciPy, and statsmodels
-and downloads its two inputs at run time, so its results follow whatever the
-sources currently publish.
+pytest are its only dependencies. Project 02 adds pandas, SciPy, and statsmodels.
+Project 03 adds the `arch` package for GARCH. Both market projects commit a
+pinned data cache and read it by default, so a clone reproduces the published
+numbers without a download; `--refresh-data` fetches fresh prices.
 
 ## Repository layout
 
@@ -111,6 +145,12 @@ quant-engineering-capstone/
     tests/
     docs/
     artifacts/
+  03-volatility-forecasts/
+    src/volforecast/
+    tests/
+    docs/
+    artifacts/
+    data/          pinned SPY cache
 ```
 
 ## Scope
@@ -129,6 +169,12 @@ overlapping windows, which shows how wide. Those windows overlap, so they are
 not independent and carry no p-value; the honest summary is that the
 three-factor model wins on average for eight of ten stocks while losing badly in
 individual windows.
+
+The volatility study forecasts variance and stops there. It does not size
+positions, backtest a trading rule, or net out costs. Its skill scores are
+point estimates with no confidence interval, so the ordering between EWMA and
+GARCH is suggestive rather than settled; the gap between either model and the
+rolling window is the part that is robust.
 
 ## License
 

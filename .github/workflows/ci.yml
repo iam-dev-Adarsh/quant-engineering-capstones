@@ -56,3 +56,29 @@ jobs:
 
       - name: Regression table and acceptance gate
         run: python -m market_betas.report --check
+
+  volatility-forecasts:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: 03-volatility-forecasts
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[dev]"
+
+      - name: Lint
+        run: python -m ruff check .
+
+      - name: Leakage and known-truth tests
+        run: python -m pytest -q
+
+      - name: Walk-forward table and acceptance gate
+        run: python -m volforecast.report --check

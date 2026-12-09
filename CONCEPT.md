@@ -77,6 +77,7 @@ identically.
 |---:|---|---|---|
 | 01 | Interview puzzles, checked by simulation | Do closed-form answers survive a million-trial simulation? | Ten tests at three standard errors on a fixed seed; half Kelly median wealth above double Kelly |
 | 02 | Market betas for ten real stocks | How precisely can we measure a stock's sensitivity to the market? | NumPy betas match statsmodels to six decimals; a table with parametric and bootstrap intervals, Bonferroni-adjusted alphas, and out-of-sample R-squared |
+| 03 | Forecasting tomorrow's volatility | How much better than a rolling window can EWMA and GARCH forecast variance? | A walk-forward table of QLIKE, MSE and skill for all three forecasts over five unseen years; a test showing no forecast uses its own day's return |
 
 ## Adding a capstone
 
