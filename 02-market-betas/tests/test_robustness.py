@@ -10,7 +10,6 @@ from __future__ import annotations
 import numpy as np
 import pytest
 import statsmodels.api as sm
-
 from market_betas import data
 from market_betas.analysis import out_of_sample_comparison, rolling_out_of_sample
 from market_betas.coverage import coverage_study

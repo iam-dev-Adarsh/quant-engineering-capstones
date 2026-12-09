@@ -10,8 +10,10 @@ Part of the [quant engineering capstone archive](../README.md), built to the
 ## Results at a glance
 
 Sample: 249 months, 2006-02 to 2026-10. Bootstrap: 10,000 wild-bootstrap draws
-per stock, master seed `20060131`. Every number below is copied from
-[`artifacts/results.md`](./artifacts/results.md).
+per stock, master seed `20060131`. Rolling evaluation: 120-month training
+windows stepped 6 months, each holding out the next 24. Coverage study: 1,000
+replications at 1,000 bootstrap draws, seed `31415`. Every number below is
+copied from [`artifacts/results.md`](./artifacts/results.md).
 
 - NumPy betas match statsmodels to **1.2e-15**, ten orders of magnitude inside
   the six-decimal acceptance criterion.
