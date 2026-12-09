@@ -94,6 +94,24 @@ rendered artifact rather than only the exit code.
 | Leakage, GARCH | first move strictly after perturbed day |
 | Leaky control | correctly rejected |
 
+
+## The dependency the local machine was hiding
+
+The suite passed on the development machine and failed on the first CI run
+with `ImportError: Unable to find a usable engine ... pyarrow is required
+for parquet support`.
+
+**Cause.** The pinned cache is a parquet file and `pyarrow` was never declared
+as a dependency. It happened to be installed in the development environment,
+so `read_parquet` resolved there and nowhere else. A fresh
+`pip install volforecast` produced a package that could not read its own data.
+
+**Fix.** `pyarrow>=14.0` is now a runtime dependency rather than a test one,
+because the report itself cannot start without it.
+
+**Why it matters.** No number was wrong. The defect was that the numbers were
+only reachable from one machine, and only an empty environment could show it.
+A local pass is evidence about one machine, not about the package.
 ## What was not verified
 
 - The skill-score gaps of 3-4% have no confidence interval. A block bootstrap over

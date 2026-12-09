@@ -260,3 +260,21 @@ all ten stocks, over the full covariance matrix rather than the diagonal.
 floating-point noise. The estimators are now trusted because they were tested,
 not because they looked right.
 
+
+## The dependency the local machine was hiding
+
+The suite passed on the development machine and failed on the first CI run
+with `ImportError: Unable to find a usable engine ... pyarrow is required
+for parquet support`.
+
+**Cause.** The pinned cache is a parquet file and `pyarrow` was never declared
+as a dependency. It happened to be installed in the development environment,
+so `read_parquet` resolved there and nowhere else. A fresh
+`pip install market-betas` produced a package that could not read its own data.
+
+**Fix.** `pyarrow>=14.0` is now a runtime dependency rather than a test one,
+because the report itself cannot start without it.
+
+**Why it matters.** No number was wrong. The defect was that the numbers were
+only reachable from one machine, and only an empty environment could show it.
+A local pass is evidence about one machine, not about the package.

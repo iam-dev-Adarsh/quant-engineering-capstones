@@ -15,10 +15,11 @@ dependencies = [
     "numpy>=1.26",
     "pandas>=2.0",
     "matplotlib>=3.8",
+    "pyarrow>=14.0",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.5", "pyarrow>=14.0"]
+dev = ["pytest>=8.0", "ruff>=0.5"]
 
 [project.scripts]
 price-report = "pipeline.report:main"
