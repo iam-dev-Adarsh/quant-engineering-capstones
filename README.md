@@ -13,8 +13,33 @@ The archive grows one capstone at a time.
 | 01 | [Interview puzzles, checked by simulation](./01-probability-puzzles/) | Do closed-form probability answers survive a million-trial simulation? | Complete |
 | 02 | [Market betas for ten real stocks](./02-market-betas/) | Which risk exposures and alphas survive multiplicity and an out-of-sample test? | Complete |
 | 03 | [Forecasting tomorrow's volatility](./03-volatility-forecasts/) | How much better than a rolling window can EWMA and GARCH forecast variance? | Complete |
+| 04 | [A price pipeline with no look-ahead](./04-price-pipeline/) | Can a clean panel, signal and backtest be built so a leak cannot pass the tests? | Complete |
 
 See [CONCEPT.md](./CONCEPT.md) for the standard every capstone is built against.
+
+## 04 - A price pipeline with no look-ahead
+
+Twenty US stocks and two LSE stocks are joined with the pound-dollar rate
+into one panel, cleaned, converted to dollars, ranked monthly on momentum and
+traded long-short. Leakage is tested two ways, because there are two
+different faults.
+
+Measured on 3,002 rows, 2015 to 2026:
+
+- Truncation passes at 20 of 20 cut dates and rejects a signal built from a
+  forward return.
+- Deleting the execution shift does **not** fail truncation, because it
+  changes no value before the cut. A separate timing check catches it, at 120
+  violations.
+- All 6 moves over 40% are splits; an audit on the delivered field would have
+  found zero, since it is already split-adjusted.
+- The backtest grows 1.26x with a Sharpe of 0.18 before costs. Honest, not good.
+
+Start with the [project README](./04-price-pipeline/README.md), the
+[engineering record](./04-price-pipeline/docs/ENGINEERING.md), and the
+[measured results](./04-price-pipeline/artifacts/results.md).
+
+![Long-short equity](./04-price-pipeline/artifacts/equity_curve.png)
 
 ## 03 - Forecasting tomorrow's volatility
 
@@ -121,11 +146,19 @@ python -m pytest -q
 python -m volforecast.report --check
 ```
 
+```bash
+cd 04-price-pipeline
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python -m pipeline.report --check
+```
+
 Python 3.10 or newer. Project 01 has no network access: NumPy, matplotlib, and
 pytest are its only dependencies. Project 02 adds pandas, SciPy, and statsmodels.
-Project 03 adds the `arch` package for GARCH. Both market projects commit a
-pinned data cache and read it by default, so a clone reproduces the published
-numbers without a download; `--refresh-data` fetches fresh prices.
+Project 03 adds the `arch` package for GARCH, and project 04 needs pyarrow to
+read its parquet cache. All three market projects commit a pinned data cache and
+read it by default, so a clone reproduces the published numbers without a
+download; `--refresh-data` fetches fresh prices.
 
 ## Repository layout
 
@@ -151,6 +184,12 @@ quant-engineering-capstone/
     docs/
     artifacts/
     data/          pinned SPY cache
+  04-price-pipeline/
+    src/pipeline/
+    tests/
+    docs/
+    artifacts/
+    data/          pinned prices, splits and FX
 ```
 
 ## Scope
