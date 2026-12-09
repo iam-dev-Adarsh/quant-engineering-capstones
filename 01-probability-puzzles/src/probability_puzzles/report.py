@@ -265,7 +265,9 @@ def _write_results(measurements: list[Measurement], run: KellyRun) -> None:
     ]
 
     RESULTS_PATH.parent.mkdir(parents=True, exist_ok=True)
-    RESULTS_PATH.write_text("\n".join(lines), encoding="utf-8")
+        # Explicit LF: the artifact is committed, so the platform default would make a
+    # Windows run and a Linux CI run disagree on bytes even with identical content.
+    RESULTS_PATH.write_text("\n".join(lines), encoding="utf-8", newline="\n")
 
 
 def _check(measurements: list[Measurement], run: KellyRun) -> bool:
