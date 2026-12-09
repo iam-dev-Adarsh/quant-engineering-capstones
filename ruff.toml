@@ -1,0 +1,6 @@
+# Deliberate rule set: correctness, imports, simple cleanups.
+line-length = 100
+target-version = "py310"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "SIM", "UP"]

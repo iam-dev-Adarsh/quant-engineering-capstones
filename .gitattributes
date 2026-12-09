@@ -1,0 +1,5 @@
+# Normalize text to LF in the repository so Windows and CI checkouts agree.
+* text=auto eol=lf
+
+# Preserve binary artifacts exactly.
+*.png binary
