@@ -109,12 +109,18 @@ def risk_budget(cov: np.ndarray, budgets: np.ndarray | None = None) -> np.ndarra
     def gradient(x: np.ndarray) -> np.ndarray:
         return cov @ x - budgets / x
 
-    # The starting point decides convergence here. Inverse-volatility starts are
-    # the intuitive choice and are what fails: on the quiet 2009 bond windows
-    # L-BFGS-B returns ABNORMAL from them at every tolerance, while starting
-    # from ones converges everywhere. Both reach the same answer, so the result
-    # is verified below rather than trusted.
-    solved = None
+    # The result is judged by whether risk is actually equal, never by the
+    # solver's status flag. L-BFGS-B reports failure when it cannot satisfy
+    # ftol, and with ftol at 1e-15 that happens whenever the answer is already
+    # optimal: the line search has nothing left to improve and returns
+    # ABNORMAL. On Linux this rejected four assets whose starting point was
+    # already the answer, while the weights were correct to machine precision.
+    # A status flag is a statement about the search, not about the point.
+    #
+    # Starting points still matter for reaching the optimum at all. On quiet
+    # 2009 bond windows an inverse-volatility start stalls, so both are tried.
+    best = None
+    best_gap = np.inf
     for start in (np.ones(n), 1.0 / np.sqrt(np.diag(cov))):
         result = minimize(
             objective,
@@ -124,20 +130,20 @@ def risk_budget(cov: np.ndarray, budgets: np.ndarray | None = None) -> np.ndarra
             bounds=[(1e-12, None)] * n,
             options={"ftol": 1e-15, "gtol": 1e-11, "maxiter": 5000},
         )
-        if result.success:
-            solved = result.x
+        candidate = result.x
+        if not np.all(np.isfinite(candidate)) or np.any(candidate <= 0.0):
+            continue
+        weights = candidate / candidate.sum()
+        contributions = risk_contributions(weights, cov)
+        shares = contributions / contributions.sum()
+        gap = float(np.max(np.abs(shares - budgets)))
+        if gap < best_gap:
+            best, best_gap = weights, gap
+        if best_gap <= 1e-9:
             break
-    if solved is None:
-        raise ValueError("risk parity failed from every starting point")
-
-    # Equal risk contribution is the definition, so check it rather than assume
-    # the optimiser honoured the objective it was given.
-    weights = solved / solved.sum()
-    contributions = risk_contributions(weights, cov)
-    shares = contributions / contributions.sum()
-    if not np.allclose(shares, budgets, atol=1e-6):
-        raise ValueError(f"risk parity did not equalise risk: {np.round(shares, 6)}")
-    return weights
+    if best is None or best_gap > 1e-6:
+        raise ValueError(f"risk parity did not equalise risk: gap {best_gap:.3e}")
+    return best
 
 
 def risk_parity(cov: np.ndarray) -> np.ndarray:

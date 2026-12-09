@@ -210,3 +210,24 @@ def test_risk_parity_check_rejects_equal_weight():
     report = audit.risk_parity_report(prices, books["equal_weight"])
     assert report.worst_deviation > 0.01
     assert not report.is_sound
+
+def test_risk_parity_ignores_a_pessimistic_solver_status():
+    """A near-diagonal matrix makes the first start already optimal.
+
+    L-BFGS-B cannot improve on it, fails to meet ftol, and reports ABNORMAL.
+    Trusting that flag rejected a correct answer on Linux while the weights
+    were accurate to machine precision, so the shares are what decide.
+    """
+    rng = np.random.default_rng(0)
+    values = rng.normal(size=(400, 4)) * np.array([1.0, 0.2, 0.5, 1.5])
+    cov = np.cov(values, rowvar=False)
+    vol = np.sqrt(np.diag(cov))
+    correlation = cov / np.outer(vol, vol)
+
+    weights = portfolios.risk_parity(correlation)
+    contributions = portfolios.risk_contributions(weights, correlation)
+    shares = contributions / contributions.sum()
+
+    assert np.allclose(shares, 0.25, atol=1e-6)
+    assert np.isclose(weights.sum(), 1.0)
+    assert np.all(weights >= 0.0)

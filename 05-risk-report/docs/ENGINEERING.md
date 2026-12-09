@@ -109,7 +109,7 @@ confirms the windows and the price data together.
 
 | Check | Result |
 |---|---|
-| Tests | 18 pass |
+| Tests | 19 pass on Windows and on Ubuntu 24.04 |
 | Lint | clean |
 | `report --check` | exit 0 |
 | Determinism | 3 fresh processes, one results.md hash |
@@ -119,6 +119,30 @@ confirms the windows and the price data together.
 | Control: same check on equal weight | up to 27 points off, rejected |
 | Stress windows | match known single-ETF history |
 
+## 9. The optimiser's status flag contradicted its own answer
+
+Continuous integration failed on a test that had passed for weeks, with
+`ValueError: risk parity failed from every starting point`.
+
+**Cause.** `risk_budget` accepted a solution only when L-BFGS-B set
+`success=True`. On a matrix whose first starting point is already the answer,
+the line search has nothing to improve, cannot satisfy `ftol=1e-15`, and
+returns `ABNORMAL`. Both starts failed that way and the function raised, while
+the weights it discarded were correct to machine precision.
+
+**Why it appeared only on CI.** The Windows machine ran SciPy 1.17.1; the
+runner installed 1.18.1. The optimum and the stopping rule are the same; the
+status the two versions report for the same point is not.
+
+**Fix.** Judge the result by the risk shares, which are the definition of the
+portfolio, and keep the best attempt across both starts. The status flag no
+longer has a veto. A flag describes the search; the shares describe the answer.
+
+**Reproduced** in WSL Ubuntu 24.04 with Python 3.12.3 and SciPy 1.18.1, the
+same base image as the runner, then fixed and re-run there.
+
+**Note.** `artifacts/results.md` hashes identically before and after the
+change. No published number moved; only the willingness to raise changed.
 ## What was not verified
 
 - No transaction costs, so the returns are gross.

@@ -112,7 +112,7 @@ src/riskreport/
   metrics.py      return, volatility, Sharpe, drawdown, VaR, ES, stress
   audit.py        no-look-ahead check and the 12.5% risk check
   report.py       artifacts and the --check gate
-tests/test_risk.py   18 tests including two negative controls
+tests/test_risk.py   19 tests including two negative controls
 docs/ENGINEERING.md  defects found while building, and how
 ```
 
