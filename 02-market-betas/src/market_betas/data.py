@@ -27,12 +27,14 @@ Prices
 
 from __future__ import annotations
 
+import hashlib
 import json
 import urllib.error
 import urllib.request
 import zipfile
 from dataclasses import dataclass
 from io import BytesIO
+from pathlib import Path
 from typing import Final
 
 import pandas as pd
@@ -44,10 +46,14 @@ __all__ = [
     "DataError",
     "Dataset",
     "PricePanel",
+    "PRICE_CACHE",
+    "cache_digest",
+    "cached_prices",
     "fetch_french_factors",
     "fetch_prices",
     "load_dataset",
     "parse_french_factors",
+    "write_cache",
 ]
 
 FRENCH_FACTORS_URL: Final = (
@@ -258,6 +264,38 @@ def fetch_prices(
     return PricePanel(prices=prices, duplicates_removed=tuple(collapsed))
 
 
+PRICE_CACHE: Final = Path(__file__).resolve().parents[2] / "data" / "prices.parquet"
+
+
+def cache_digest(frame: pd.DataFrame) -> str:
+    """Hash a frame's index, columns, and values to pin the cached panel.
+
+    Values are hashed as raw float64 bytes rather than as formatted text, so a
+    difference in the last bit counts and the pin stays honest.
+    """
+    digest = hashlib.sha256()
+    digest.update(frame.index.to_numpy(dtype="datetime64[ns]").tobytes())
+    digest.update(frame.columns.to_numpy(dtype=str).tobytes())
+    digest.update(frame.to_numpy(dtype="float64").tobytes())
+    return digest.hexdigest()
+
+
+def cached_prices(path: Path = PRICE_CACHE) -> PricePanel | None:
+    """Load the pinned price panel, or return None when no cache exists."""
+    if not path.exists():
+        return None
+    prices = pd.read_parquet(path)
+    if prices.empty or not prices.index.is_monotonic_increasing:
+        raise DataError(f"price cache {path} is malformed")
+    return PricePanel(prices=prices, duplicates_removed=())
+
+
+def write_cache(prices: pd.DataFrame, path: Path = PRICE_CACHE) -> None:
+    """Persist a downloaded price panel so later runs reproduce its numbers."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    prices.to_parquet(path)
+
+
 @dataclass(frozen=True, slots=True)
 class Dataset:
     """Monthly returns and factors aligned on the months they share.
@@ -288,6 +326,7 @@ def load_dataset(
     factor_text: str | None = None,
     tickers: tuple[str, ...] = TICKERS,
     panel: PricePanel | None = None,
+    use_cache: bool = True,
 ) -> Dataset:
     """Load factors and prices and restrict them to the months both cover.
 
@@ -299,7 +338,13 @@ def load_dataset(
     text = factor_text if factor_text is not None else fetch_french_factors()
     factors = parse_french_factors(text)
 
-    prices_panel = panel if panel is not None else fetch_prices(tickers)
+    pinned = cached_prices() if panel is None and use_cache else None
+    if panel is not None:
+        prices_panel = panel
+    elif pinned is not None:
+        prices_panel = pinned
+    else:
+        prices_panel = fetch_prices(tickers)
     usable = prices_panel.prices.loc[prices_panel.prices.notna().all(axis=1)]
 
     returns = usable.pct_change(fill_method=None).iloc[1:]

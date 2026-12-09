@@ -76,8 +76,7 @@ identically.
 | # | Capstone | Question | Acceptance |
 |---:|---|---|---|
 | 01 | Interview puzzles, checked by simulation | Do closed-form answers survive a million-trial simulation? | Ten tests at three standard errors on a fixed seed; half Kelly median wealth above double Kelly |
-| 02 | Market betas for ten real stocks | How precisely can we measure a stock's sensitivity to the market? | NumPy betas match statsmodels to six decimals; a table with parametric and bootstrap intervals,
-Bonferroni-adjusted alphas, and out-of-sample R-squared |
+| 02 | Market betas for ten real stocks | How precisely can we measure a stock's sensitivity to the market? | NumPy betas match statsmodels to six decimals; a table with parametric and bootstrap intervals, Bonferroni-adjusted alphas, and out-of-sample R-squared |
 
 ## Adding a capstone
 

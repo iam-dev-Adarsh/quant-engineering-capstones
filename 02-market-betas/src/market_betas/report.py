@@ -53,8 +53,15 @@ class Study:
     out_of_sample: list[OutOfSampleRow]
 
 
-def run_study(draws: int = DEFAULT_DRAWS, seed: int = DEFAULT_SEED) -> Study:
-    dataset = data.load_dataset(factor_text=data.fetch_french_factors(), panel=data.fetch_prices())
+def run_study(
+    draws: int = DEFAULT_DRAWS,
+    seed: int = DEFAULT_SEED,
+    use_cache: bool = True,
+) -> Study:
+    # No panel argument: load_dataset resolves it, preferring the pinned cache so
+    # repeated runs reproduce the published numbers instead of refetching a
+    # source that revises its history between downloads.
+    dataset = data.load_dataset(use_cache=use_cache)
     rows = beta_rows(dataset, draws=draws, seed=seed)
     adjusted = bonferroni([row.fit.alpha_p_value for row in rows])
     return Study(
@@ -67,6 +74,10 @@ def run_study(draws: int = DEFAULT_DRAWS, seed: int = DEFAULT_SEED) -> Study:
 
 def _fmt(value: float, digits: int = 4) -> str:
     return f"{value:.{digits}f}"
+
+
+def _plural(count: int, singular: str, plural: str) -> str:
+    return singular if count == 1 else plural
 
 
 def _signed(value: float, digits: int = 3) -> str:
@@ -164,7 +175,9 @@ def _write_results(study: Study, summary: dict[str, object], draws: int, seed: i
         *_alpha_lines(study),
         "",
         f"At a family-wise level of {SURVIVAL_LEVEL:.0%} across the ten tests, "
-        f"**{len(survivors)}** alpha(s) survive: {', '.join(survivors) if survivors else 'none'}.",
+        f"**{len(survivors)}** {_plural(len(survivors), 'alpha', 'alphas')} "
+        f"{_plural(len(survivors), 'survives', 'survive')}: "
+        f"{', '.join(survivors) if survivors else 'none'}.",
         "",
         "## One factor against three, out of sample",
         "",
@@ -297,7 +310,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--draws", type=int, default=DEFAULT_DRAWS)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--check", action="store_true", help="exit non-zero if a check fails")
+    parser.add_argument(
+        "--refresh-data",
+        action="store_true",
+        help="re-download prices and overwrite the pinned cache",
+    )
     arguments = parser.parse_args(argv)
+
+    if arguments.refresh_data:
+        refreshed = data.fetch_prices()
+        data.write_cache(refreshed.prices)
+        digest = data.cache_digest(refreshed.prices)
+        print(f"refreshed {data.PRICE_CACHE.name}: {len(refreshed.prices)} months, sha256 {digest[:16]}")
 
     ARTIFACTS.mkdir(parents=True, exist_ok=True)
     study = run_study(draws=arguments.draws, seed=arguments.seed)

@@ -151,13 +151,25 @@ claim was removed once the error was understood.
 **Problem.** Both inputs are downloaded live. Yahoo and French both revise
 history, so a rerun months later will not reproduce byte-identical artifacts.
 
-**Current position.** The study is reproducible given the sources: identical
-inputs and a fixed seed give byte-identical `results.md` and identical PNGs.
-Verified by hashing both files, rerunning, and rehashing.
+**What was measured.** Across repeated downloads the factor file was
+byte-identical, but Yahoo's adjusted closes moved: residuals shifted by up to
+1.2e-06 between two fetches minutes apart. `results.md` hid this behind
+four-decimal rounding. The PNGs did not, because they are drawn at full
+precision, and two runs of the same code produced different images.
 
-**Known limitation.** This is stated in the README rather than papered over. A
-checksum-pinned cache would make the artifacts reproducible without the
-network, at the cost of a stale file nobody notices has aged.
+**Fix.** Prices are pinned to `data/prices.parquet` and loaded from there by
+default. `--refresh-data` re-downloads and rewrites the pin deliberately, so a
+refresh is a decision recorded in the diff rather than a side effect of running
+the report. `cache_digest` hashes the frame's index, columns, and raw float64
+values so the pin can be checked without trusting a timestamp.
+
+**Note.** An earlier version of the report called `fetch_prices()` directly,
+which silently bypassed the cache and left the bug in place. The report now
+passes no panel and lets `load_dataset` resolve it, so there is one code path.
+
+**Result.** Three fresh processes produce an identical `results.md`, and two
+full runs produce PNGs with zero differing pixels out of 1,134,000 and
+1,640,250.
 
 ## 13. Seeds that cannot collide
 

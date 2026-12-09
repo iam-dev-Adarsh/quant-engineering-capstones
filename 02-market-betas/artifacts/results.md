@@ -33,7 +33,7 @@ Bootstrap draws: 10,000 per stock. Master seed: `20060131`.
 | CSCO | +0.122% | 0.374% | +0.33 | 0.7443 | 1.0000 | no |
 | MMM | -0.028% | 0.316% | -0.09 | 0.9303 | 1.0000 | no |
 
-At a family-wise level of 5% across the ten tests, **1** alpha(s) survive: AAPL.
+At a family-wise level of 5% across the ten tests, **1** alpha survives: AAPL.
 
 ## One factor against three, out of sample
 

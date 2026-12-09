@@ -129,14 +129,17 @@ downloads both inputs at run time and writes the three files in `artifacts/`.
 
 - **Factors:** Kenneth French's `F-F_Research_Data_Factors_CSV.zip`, downloaded
   at run time. The live file ends at 2026-10.
-- **Prices:** Yahoo Finance monthly adjusted closes, downloaded at run time.
-  `adjclose` is already back-adjusted for splits and dividends.
+- **Prices:** Yahoo Finance monthly adjusted closes, pinned in
+  `data/prices.parquet` after a single download and read from there on every
+  run. `adjclose` is already back-adjusted for splits and dividends.
 - **Universe:** five NYSE (KO, MCD, MMM, IBM, PG, PEP, WMT) and three Nasdaq
   (AAPL, MSFT, CSCO) names. The list is fixed in `data.TICKERS`.
 
-Nothing is cached to disk, so a rerun reflects whatever the sources currently
-publish. Results are reproducible only while the sources are frozen; see the
-handling note in [`docs/ENGINEERING.md`](./docs/ENGINEERING.md).
+Pass `--refresh-data` to re-download prices and rewrite the pin. The factor
+file is still fetched live on each run; it was byte-identical across repeated
+downloads, while Yahoo's adjusted closes moved in the sixth decimal, which is
+why only prices are pinned. Measurements are in
+[`docs/ENGINEERING.md`](./docs/ENGINEERING.md) section 12.
 
 ## Conventions and limits
 

@@ -10,8 +10,30 @@ The archive grows one capstone at a time.
 | # | Capstone | Core question | Status |
 |---:|---|---|---|
 | 01 | [Interview puzzles, checked by simulation](./01-probability-puzzles/) | Do closed-form probability answers survive a million-trial simulation? | Complete |
+| 02 | [Market betas for ten real stocks](./02-market-betas/) | Which risk exposures and alphas survive multiplicity and an out-of-sample test? | Complete |
 
 See [CONCEPT.md](./CONCEPT.md) for the standard every capstone is built against.
+
+## 02 - Market betas for ten real stocks
+
+Ten large US stocks are regressed on the Fama-French factors over 249 months.
+Each stock gets a beta with two independent 95% intervals, an alpha tested with
+and without a Bonferroni correction, and a one-factor against three-factor
+out-of-sample comparison. The NumPy solver agrees with statsmodels to 1.2e-15.
+
+Measured on the frozen sources:
+
+- Betas span 0.374 (WMT) to 1.136 (AAPL); all ten are estimated to a standard
+  error near 0.07.
+- Only AAPL's alpha survives Bonferroni (0.0037 to 0.0367); MCD and WMT fall out.
+- Adding size and value lifts in-sample R-squared for 10 of 10 stocks, but
+  out-of-sample R-squared for only 4 of 10.
+
+Start with the [project README](./02-market-betas/README.md), the
+[derivations](./02-market-betas/docs/DERIVATIONS.md), and the
+[measured results](./02-market-betas/artifacts/results.md).
+
+![Beta intervals](./02-market-betas/artifacts/beta_intervals.png)
 
 ## 01 - Interview puzzles, checked by simulation
 
@@ -53,8 +75,17 @@ python -m pytest -q
 python -m probability_puzzles.report --check
 ```
 
-Python 3.10 or newer. NumPy, matplotlib, and pytest are the only runtime and
-test dependencies. There is no data download and no network access at runtime.
+```bash
+cd 02-market-betas
+python -m pip install -e ".[dev]"
+python -m pytest -q
+python -m market_betas.report --check
+```
+
+Python 3.10 or newer. Project 01 has no network access: NumPy, matplotlib, and
+pytest are its only dependencies. Project 02 adds pandas, SciPy, and statsmodels
+and downloads its two inputs at run time, so its results follow whatever the
+sources currently publish.
 
 ## Repository layout
 
@@ -69,6 +100,11 @@ quant-engineering-capstone/
     tests/
     docs/
     artifacts/
+  02-market-betas/
+    src/market_betas/
+    tests/
+    docs/
+    artifacts/
 ```
 
 ## Scope
@@ -79,6 +115,11 @@ uncertainty. Its purpose is to show why sizing is judged on the distribution of
 outcomes, not on expected value alone. The probability puzzles exist to exercise
 exact derivation, vectorized simulation, estimator error, and statistical
 acceptance testing in one small codebase.
+
+The beta study describes past returns. It makes no forecast, applies no
+transaction costs, and its out-of-sample window is a single 24-month split, which
+is small. The direction of its result is the finding; the precise values would
+move under a different split.
 
 ## License
 
